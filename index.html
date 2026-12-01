@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Mental Health Referral v2 — Interactive Workflow Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-teal-100 selection:text-teal-900">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
+          <i data-lucide="heart-handshake" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+              Student Referral Management v2
+            </h1>
+            <span class="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800">
+              K-12 Care Coordination Prototype
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">
+            School-to-Clinician Referral Intake, Consent Gating &amp; Status Timeline &middot; By Rita Louro Carvalho
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Role Switcher -->
+        <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5" role="group" aria-label="Switch user role view">
+          <button id="roleCounselor" type="button" class="rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-sm transition">
+            School Counselor View
+          </button>
+          <button id="roleClinician" type="button" class="rounded-md px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:text-slate-900">
+            Clinical Intake View
+          </button>
+        </div>
+
+        <button id="btnNewReferral" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800">
+          <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+          New Referral
+        </button>
+
+        <button id="btnOpenSpec" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+          <i data-lucide="clipboard-check" class="h-3.5 w-3.5 text-teal-700"></i>
+          User Stories &amp; QA Rules
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+    <!-- Role Context Banner -->
+    <div id="roleBanner" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-2.5 text-xs text-teal-950">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield-check" class="h-4 w-4 text-teal-700 shrink-0"></i>
+        <span id="roleBannerText"><strong>School Counselor View (FERPA/HIPAA Minimum-Necessary):</strong> Submit referrals, track real-time care milestones, and nudge guardian consent. Clinical session notes remain hidden.</span>
+      </div>
+      <span class="font-mono text-[11px] font-medium text-teal-800">De-identified demo records only</span>
+    </div>
+
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Referral Pipeline KPIs">
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Active Student Referrals</span>
+          <i data-lucide="users" class="h-4 w-4 text-teal-700"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiActive" class="font-mono text-2xl font-bold text-slate-900">0</span>
+          <span id="kpiUrgentBadge" class="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-rose-800">0 urgent</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Across participating K-12 partner schools</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Pending Guardian Consent</span>
+          <i data-lucide="file-signature" class="h-4 w-4 text-amber-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiPendingConsent" class="font-mono text-2xl font-bold text-amber-700">0</span>
+          <span class="text-xs text-slate-500">awaiting e-sign or phone log</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Primary drop-off bottleneck in school referrals</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Ready for Clinical Triage</span>
+          <i data-lucide="stethoscope" class="h-4 w-4 text-sky-700"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiTriage" class="font-mono text-2xl font-bold text-sky-800">0</span>
+          <span class="text-xs text-slate-500">consent cleared or urgent</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Target intake assignment SLA: &lt; 24 hours</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Matched / In Care Rate</span>
+          <i data-lucide="check-circle-2" class="h-4 w-4 text-emerald-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiCareRate" class="font-mono text-2xl font-bold text-emerald-700">0%</span>
+          <span id="kpiCareFraction" class="font-mono text-xs text-slate-500">0/0 connected</span>
+        </div>
+        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div id="kpiCareBar" class="h-full rounded-full bg-emerald-600 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter & Search Bar -->
+    <section class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+      <div id="filterTabs" class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter referrals">
+        <button type="button" data-filter="all" class="filter-tab rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition">All</button>
+        <button type="button" data-filter="urgent" class="filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition">Urgent Safety</button>
+        <button type="button" data-filter="consent" class="filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition">Needs Consent</button>
+        <button type="button" data-filter="triage" class="filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition">Clinical Triage</button>
+        <button type="button" data-filter="matched" class="filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition">Matched / Scheduled</button>
+      </div>
+
+      <div class="relative w-full lg:w-64">
+        <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-slate-400"></i>
+        <input id="searchInput" type="text" placeholder="Search ID, school, concern..." class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder-slate-400 focus:border-teal-600 focus:outline-none" />
+      </div>
+    </section>
+
+    <!-- Main Split Workspace -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left: Referral Queue -->
+      <div class="lg:col-span-5 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+          <h2 class="text-sm font-bold text-slate-900">Referral Queue</h2>
+          <span id="queueCount" class="font-mono text-xs text-slate-500">0 referrals</span>
+        </div>
+        <div id="referralList" class="divide-y divide-slate-100 max-h-[560px] overflow-y-auto scrollbar-thin">
+          <!-- Dynamic rows -->
+        </div>
+      </div>
+
+      <!-- Right: Referral Detail & Timeline Inspector -->
+      <div class="lg:col-span-7 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="git-commit-horizontal" class="h-4 w-4 text-teal-700"></i>
+            <h2 class="text-sm font-bold text-slate-900">Referral Care Timeline &amp; Workflow Controls</h2>
+          </div>
+          <span id="detailId" class="font-mono text-xs font-semibold text-slate-500">--</span>
+        </div>
+        <div id="detailPanel" class="flex-1 space-y-5 p-5 overflow-y-auto scrollbar-thin">
+          <!-- Dynamic detail -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Audit & QA Event Log -->
+    <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div class="mb-2.5 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900">Compliance &amp; Handoff Audit Trail</h2>
+        <span class="font-mono text-xs text-slate-500">Timestamped log for school &amp; clinical QA verification</span>
+      </div>
+      <div id="auditTrail" class="max-h-36 space-y-1.5 overflow-y-auto scrollbar-thin font-mono text-xs text-slate-700">
+        <!-- Dynamic entries -->
+      </div>
+    </section>
+  </main>
+
+  <!-- New Referral Modal -->
+  <div id="newReferralModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="newRefTitle">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+      <div class="flex items-start justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h2 id="newRefTitle" class="text-base font-bold text-slate-900">Submit New Student Referral</h2>
+          <p class="mt-0.5 text-xs text-slate-500">Use de-identified student IDs for demo privacy</p>
+        </div>
+        <button id="btnCloseNewRef" type="button" aria-label="Close modal" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <form id="newReferralForm" class="mt-4 space-y-3.5 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputSchool" class="block font-semibold text-slate-700 mb-1">School</label>
+            <select id="inputSchool" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-teal-600 focus:outline-none">
+              <option value="Lincoln High School">Lincoln High School</option>
+              <option value="Oakridge Middle School">Oakridge Middle School</option>
+              <option value="Brookline Elementary">Brookline Elementary</option>
+              <option value="Riverside Academy">Riverside Academy</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputGrade" class="block font-semibold text-slate-700 mb-1">Grade</label>
+            <select id="inputGrade" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-teal-600 focus:outline-none">
+              <option value="Grade 5">Grade 5</option>
+              <option value="Grade 7">Grade 7</option>
+              <option value="Grade 9" selected>Grade 9</option>
+              <option value="Grade 11">Grade 11</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputCategory" class="block font-semibold text-slate-700 mb-1">Referral Pathway</label>
+            <select id="inputCategory" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-teal-600 focus:outline-none">
+              <option value="Mental Health Therapy">Mental Health Therapy</option>
+              <option value="Urgent Safety / BTAM">Urgent Safety / BTAM</option>
+              <option value="HIB / Peer Conflict">HIB / Peer Conflict</option>
+              <option value="ISS Success Support">ISS Success Support</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputUrgency" class="block font-semibold text-slate-700 mb-1">Urgency Level</label>
+            <select id="inputUrgency" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-teal-600 focus:outline-none">
+              <option value="standard">Standard (3-5 days)</option>
+              <option value="priority">Priority (24-48 hrs)</option>
+              <option value="urgent">Urgent Safety (Immediate)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="inputSummary" class="block font-semibold text-slate-700 mb-1">Referral Context (Visible to School &amp; Intake)</label>
+          <textarea id="inputSummary" rows="2" required placeholder="Brief observable context (e.g. sudden attendance drop, counselor check-in requested)..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-teal-600 focus:outline-none"></textarea>
+        </div>
+
+        <label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 cursor-pointer">
+          <input id="inputConsentReady" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600" />
+          <span class="text-slate-700">Guardian already notified verbally (still requires logged consent before routine therapy)</span>
+        </label>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btnCancelNewRef" type="button" class="rounded-lg border border-slate-300 px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800">Create Referral</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- User Stories & QA Rules Modal -->
+  <div id="specModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="specTitle">
+    <div class="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl scrollbar-thin">
+      <div class="flex items-start justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h2 id="specTitle" class="text-base font-bold text-slate-900">Product Spec &amp; QA Acceptance Rules (Referral v2)</h2>
+          <p class="mt-0.5 text-xs text-slate-500">Authored by Rita Louro Carvalho &middot; PSPO I, BSc Computer Engineering, MSc Industrial Engineering</p>
+        </div>
+        <button id="btnCloseSpec" type="button" aria-label="Close spec modal" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4 text-xs text-slate-700 leading-relaxed">
+        <div>
+          <h3 class="font-bold uppercase tracking-wider text-teal-800">Story 1: Counselor Referral Intake &amp; Urgent Safety Routing</h3>
+          <p class="mt-1"><strong>Acceptance Criteria:</strong> Selecting <em>Urgent Safety</em> automatically bypasses the standard consent hold for immediate crisis triage, flags the referral at the top of the clinical queue, and logs an immediate timestamped audit event.</p>
+        </div>
+        <div>
+          <h3 class="font-bold uppercase tracking-wider text-teal-800">Story 2: Guardian Consent Gate (Preventing Drop-Off &amp; Compliance Errors)</h3>
+          <p class="mt-1"><strong>Acceptance Criteria:</strong> Standard and Priority referrals cannot advance to <em>Clinician Matched</em> until guardian consent is explicitly logged (e-Sign or verbal phone verification). Counselors can trigger a 1-click SMS/email reminder without re-entering family details.</p>
+        </div>
+        <div>
+          <h3 class="font-bold uppercase tracking-wider text-teal-800">Story 3: Role-Based Minimum-Necessary Privacy (FERPA / HIPAA)</h3>
+          <p class="mt-1"><strong>Acceptance Criteria:</strong> School Counselors see real-time milestone status, consent state, and assigned care coordinator, while clinical intake notes and clinician-only triage assessments remain strictly hidden outside the Clinical Intake role.</p>
+        </div>
+        <div class="rounded-lg border border-teal-200 bg-teal-50 p-3 text-teal-950">
+          <strong>Direct Experience Parallel:</strong> This two-sided architecture mirrors the healthcare provider portal and internal management module I delivered at <strong>Fidelidade (Multicare Health Insurance)</strong>, where external partners gained real-time status timelines while strict role-based data restrictions and multi-tier approval chains protected sensitive records.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 opacity-0 transition-all duration-300">
+    <div class="flex items-center gap-2 rounded-lg border border-teal-200 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-xl">
+      <i data-lucide="check-circle-2" class="h-4 w-4 text-teal-400"></i>
+      <span id="toastText">Updated</span>
+    </div>
+  </div>
+
+  <script>
+    const STAGES = [
+      { key: 'submitted', label: 'Submitted' },
+      { key: 'consent', label: 'Consent Logged' },
+      { key: 'triage', label: 'Clinical Triage' },
+      { key: 'matched', label: 'Clinician Matched' },
+      { key: 'scheduled', label: 'Session Scheduled' }
+    ];
+
+    const INITIAL_REFERRALS = [
+      {
+        id: 'REF-2041',
+        studentCode: 'STU-8821',
+        grade: 'Grade 9',
+        school: 'Lincoln High School',
+        counselor: 'A. Morales, M.Ed.',
+        category: 'Urgent Safety / BTAM',
+        urgency: 'urgent',
+        stageIndex: 2,
+        consentStatus: 'pending',
+        consentMethod: null,
+        remindersSent: 1,
+        clinician: null,
+        submittedAgo: '18 mins ago',
+        schoolSummary: 'Student disclosed acute distress during homeroom check-in. Counselor completed initial safety check and requested immediate clinical intake.',
+        clinicalNotes: 'BTAM protocol initiated. Immediate clinician callback prioritized under emergency safety exception while guardian outreach is in progress.'
+      },
+      {
+        id: 'REF-2040',
+        studentCode: 'STU-7419',
+        grade: 'Grade 7',
+        school: 'Oakridge Middle School',
+        counselor: 'R. Alvarez, LICSW',
+        category: 'Mental Health Therapy',
+        urgency: 'priority',
+        stageIndex: 0,
+        consentStatus: 'pending',
+        consentMethod: null,
+        remindersSent: 2,
+        clinician: null,
+        submittedAgo: '6 hours ago',
+        schoolSummary: 'Escalating test anxiety and three nurse visits this week. Guardian expressed interest by phone but has not signed digital intake form.',
+        clinicalNotes: 'Awaiting signed guardian consent before assigning school-based therapist.'
+      },
+      {
+        id: 'REF-2039',
+        studentCode: 'STU-5190',
+        grade: 'Grade 11',
+        school: 'Lincoln High School',
+        counselor: 'A. Morales, M.Ed.',
+        category: 'ISS Success Support',
+        urgency: 'priority',
+        stageIndex: 2,
+        consentStatus: 'verified',
+        consentMethod: 'Digital e-Sign (Portal)',
+        remindersSent: 1,
+        clinician: null,
+        submittedAgo: '1 day ago',
+        schoolSummary: 'Referred as part of In-School Suspension restorative support plan. Guardian signed consent yesterday evening.',
+        clinicalNotes: 'Consent verified. Ready for clinician matching with bilingual adolescent specialist.'
+      },
+      {
+        id: 'REF-2038',
+        studentCode: 'STU-3304',
+        grade: 'Grade 5',
+        school: 'Brookline Elementary',
+        counselor: 'K. Bennett, LMHC',
+        category: 'HIB / Peer Conflict',
+        urgency: 'standard',
+        stageIndex: 3,
+        consentStatus: 'verified',
+        consentMethod: 'Digital e-Sign (SMS link)',
+        remindersSent: 0,
+        clinician: 'Dr. S. Patel, PsyD',
+        submittedAgo: '2 days ago',
+        schoolSummary: 'Ongoing peer conflict affecting classroom participation. Family requested virtual after-school check-ins.',
+        clinicalNotes: 'Matched with Dr. S. Patel (pediatric behavioral specialist). Intake slot options sent to parent.'
+      },
+      {
+        id: 'REF-2037',
+        studentCode: 'STU-6012',
+        grade: 'Grade 8',
+        school: 'Riverside Academy',
+        counselor: 'M. Osei, M.S.',
+        category: 'Mental Health Therapy',
+        urgency: 'standard',
+        stageIndex: 4,
+        consentStatus: 'verified',
+        consentMethod: 'Verbal Phone Log + Form',
+        remindersSent: 1,
+        clinician: 'J. Rivera, LCSW',
+        submittedAgo: '4 days ago',
+        schoolSummary: 'Transition support following mid-year school transfer. Family onboarded smoothly.',
+        clinicalNotes: 'First virtual intake session confirmed for Thursday at 3:30 PM.'
+      }
+    ];
+
+    const state = {
+      referrals: JSON.parse(JSON.stringify(INITIAL_REFERRALS)),
+      selectedId: 'REF-2041',
+      role: 'counselor', // 'counselor' | 'clinician'
+      filter: 'all',
+      search: '',
+      nextNum: 2042,
+      audit: [
+        { time: '11:42:10', text: 'SAFETY ROUTE: REF-2041 flagged Urgent Safety (BTAM) — auto-routed to Clinical Triage queue.' },
+        { time: '09:15:22', text: 'CONSENT VERIFIED: REF-2039 guardian e-Sign logged; unlocked for clinician matching.' }
+      ]
+    };
+
+    let toastTimer = null;
+
+    function nowStr() {
+      return new Date().toTimeString().slice(0, 8);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-4');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 3000);
+    }
+
+    function getFiltered() {
+      return state.referrals.filter((r) => {
+        if (state.filter === 'urgent' && r.urgency !== 'urgent') return false;
+        if (state.filter === 'consent' && r.consentStatus !== 'pending') return false;
+        if (state.filter === 'triage' && r.stageIndex !== 2) return false;
+        if (state.filter === 'matched' && r.stageIndex < 3) return false;
+        if (state.search.trim()) {
+          const q = state.search.toLowerCase();
+          const hay = `${r.id} ${r.studentCode} ${r.school} ${r.category} ${r.schoolSummary}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderRoleBanner() {
+      const btnCounselor = document.getElementById('roleCounselor');
+      const btnClinician = document.getElementById('roleClinician');
+      const bannerText = document.getElementById('roleBannerText');
+
+      if (state.role === 'counselor') {
+        btnCounselor.className = 'rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-sm transition';
+        btnClinician.className = 'rounded-md px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:text-slate-900';
+        bannerText.innerHTML = '<strong>School Counselor View (FERPA/HIPAA Minimum-Necessary):</strong> Submit referrals, track real-time care milestones, and nudge guardian consent. Clinical session notes remain hidden.';
+      } else {
+        btnClinician.className = 'rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-sm transition';
+        btnCounselor.className = 'rounded-md px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:text-slate-900';
+        bannerText.innerHTML = '<strong>Clinical Intake View (Authorized Care Team):</strong> Review clinical triage notes, enforce guardian consent gates before routine matching, and assign clinicians.';
+      }
+    }
+
+    function renderKpis() {
+      const total = state.referrals.length || 1;
+      const urgentCount = state.referrals.filter((r) => r.urgency === 'urgent' && r.stageIndex < 4).length;
+      const pendingConsent = state.referrals.filter((r) => r.consentStatus === 'pending').length;
+      const readyTriage = state.referrals.filter((r) => r.stageIndex === 2).length;
+      const matchedCount = state.referrals.filter((r) => r.stageIndex >= 3).length;
+      const pct = Math.round((matchedCount / total) * 100);
+
+      document.getElementById('kpiActive').textContent = state.referrals.length;
+      document.getElementById('kpiUrgentBadge').textContent = `${urgentCount} urgent`;
+      document.getElementById('kpiPendingConsent').textContent = pendingConsent;
+      document.getElementById('kpiTriage').textContent = readyTriage;
+      document.getElementById('kpiCareRate').textContent = `${pct}%`;
+      document.getElementById('kpiCareFraction').textContent = `${matchedCount}/${state.referrals.length} connected`;
+      document.getElementById('kpiCareBar').style.width = `${pct}%`;
+    }
+
+    function urgencyPill(urgency) {
+      if (urgency === 'urgent') {
+        return '<span class="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-800">URGENT SAFETY</span>';
+      }
+      if (urgency === 'priority') {
+        return '<span class="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-800">PRIORITY</span>';
+      }
+      return '<span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600">STANDARD</span>';
+    }
+
+    function consentPill(status) {
+      if (status === 'verified') {
+        return '<span class="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">CONSENT OK</span>';
+      }
+      return '<span class="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800">NEEDS CONSENT</span>';
+    }
+
+    function renderList() {
+      const list = document.getElementById('referralList');
+      const items = getFiltered();
+      document.getElementById('queueCount').textContent = `${items.length} referral${items.length === 1 ? '' : 's'}`;
+
+      if (!items.length) {
+        list.innerHTML = '<div class="p-8 text-center text-xs text-slate-500">No referrals match this filter.</div>';
+        return;
+      }
+
+      if (!items.some((r) => r.id === state.selectedId)) {
+        state.selectedId = items[0].id;
+      }
+
+      list.innerHTML = items.map((r) => {
+        const selected = r.id === state.selectedId;
+        const stageLabel = STAGES[r.stageIndex].label;
+        return `
+          <button type="button" data-ref-id="${r.id}" class="w-full text-left px-4 py-3.5 transition ${selected ? 'bg-teal-50/70 border-l-4 border-l-teal-700' : 'hover:bg-slate-50 border-l-4 border-l-transparent'}">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-xs font-bold text-slate-900">${r.studentCode}</span>
+                ${urgencyPill(r.urgency)}
+                ${consentPill(r.consentStatus)}
+              </div>
+              <span class="font-mono text-[11px] text-slate-400">${r.submittedAgo}</span>
+            </div>
+            <div class="mt-1.5 text-xs font-semibold text-slate-800">${r.category} &middot; ${r.school} (${r.grade})</div>
+            <div class="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+              <span>Stage: <strong class="text-teal-800">${stageLabel}</strong></span>
+              <span class="font-mono">${r.id}</span>
+            </div>
+          </button>`;
+      }).join('');
+
+      list.querySelectorAll('[data-ref-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedId = btn.getAttribute('data-ref-id');
+          renderList();
+          renderDetail();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const r = state.referrals.find((x) => x.id === state.selectedId);
+      const panel = document.getElementById('detailPanel');
+      const idEl = document.getElementById('detailId');
+
+      if (!r) {
+        idEl.textContent = '--';
+        panel.innerHTML = '<p class="text-xs text-slate-500">Select a student referral to view status and actions.</p>';
+        return;
+      }
+
+      idEl.textContent = `${r.id} · ${r.studentCode}`;
+
+      const timelineHtml = STAGES.map((st, idx) => {
+        const consentPendingBypass = idx === 1 && r.consentStatus === 'pending' && r.stageIndex >= 2;
+        const done = !consentPendingBypass && (idx < r.stageIndex || (idx === 1 && r.consentStatus === 'verified'));
+        const current = !consentPendingBypass && idx === r.stageIndex;
+        const circleClass = consentPendingBypass
+          ? 'bg-amber-100 text-amber-800 border-amber-500'
+          : done
+          ? 'bg-teal-700 text-white border-teal-700'
+          : current
+          ? 'bg-white text-teal-800 border-teal-700 ring-4 ring-teal-100'
+          : 'bg-slate-100 text-slate-400 border-slate-200';
+        const labelClass = consentPendingBypass ? 'text-amber-800 font-semibold' : (done || current ? 'text-slate-900 font-semibold' : 'text-slate-400');
+        const symbol = consentPendingBypass ? '!' : (done ? '&#10003;' : idx + 1);
+        const label = consentPendingBypass ? 'Consent Pending' : st.label;
+        return `
+          <div class="flex flex-col items-center text-center">
+            <div class="flex h-7 w-7 items-center justify-center rounded-full border-2 font-mono text-[11px] font-bold ${circleClass}">
+              ${symbol}
+            </div>
+            <span class="mt-1.5 text-[11px] leading-tight ${labelClass}">${label}</span>
+          </div>`;
+      }).join('');
+
+      const canMatch = r.consentStatus === 'verified' || r.urgency === 'urgent';
+      const clinicalBlock = state.role === 'clinician'
+        ? `<div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5">
+             <div class="flex items-center justify-between">
+               <span class="text-xs font-bold text-sky-950">Clinical Intake Notes (Restricted to Care Team)</span>
+               <span class="font-mono text-[10px] font-semibold text-sky-800">HIPAA PROTECTED</span>
+             </div>
+             <p class="mt-1.5 text-xs text-sky-900 leading-relaxed">${r.clinicalNotes}</p>
+           </div>`
+        : `<div class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+             <i data-lucide="lock" class="h-4 w-4 text-slate-400 shrink-0"></i>
+             <span><strong>Clinical Notes Restricted:</strong> School Counselor view displays operational status and consent milestones only to uphold FERPA/HIPAA minimum-necessary privacy.</span>
+           </div>`;
+
+      panel.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-base font-bold text-slate-900">${r.studentCode} &middot; ${r.category}</h3>
+              ${urgencyPill(r.urgency)}
+            </div>
+            <p class="mt-0.5 text-xs text-slate-500">${r.school} (${r.grade}) &middot; Referred by ${r.counselor}</p>
+          </div>
+          ${consentPill(r.consentStatus)}
+        </div>
+
+        <!-- 5-Step Status Timeline -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Real-Time Care Timeline</span>
+            <span class="font-mono text-[11px] text-teal-800">Clinician: <strong>${r.clinician || 'Unassigned'}</strong></span>
+          </div>
+          <div class="grid grid-cols-5 gap-2">
+            ${timelineHtml}
+          </div>
+        </div>
+
+        <!-- School Referral Context -->
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Observable Referral Context</div>
+          <p class="text-xs text-slate-700 leading-relaxed">${r.schoolSummary}</p>
+        </div>
+
+        <!-- Privacy-Gated Clinical Block -->
+        ${clinicalBlock}
+
+        <!-- Consent Guardrail & Workflow Actions -->
+        <div class="space-y-2.5 border-t border-slate-200 pt-4">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-700">Guardian Consent Status:</span>
+            <span class="font-mono text-xs ${r.consentStatus === 'verified' ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}">
+              ${r.consentStatus === 'verified' ? `Verified (${r.consentMethod})` : `Pending (${r.remindersSent} reminder${r.remindersSent === 1 ? '' : 's'} sent)`}
+            </span>
+          </div>
+
+          ${!canMatch && r.stageIndex < 3 ? `
+            <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <strong>QA Compliance Guardrail:</strong> Routine referrals require verified guardian consent before assigning a clinician. Log consent below or nudge the family via SMS/email.
+            </div>` : ''}
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            ${r.consentStatus === 'pending' ? `
+              <button id="btnLogConsent" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-teal-800">
+                <i data-lucide="file-check-2" class="h-3.5 w-3.5"></i>
+                Log Guardian Consent
+              </button>
+              <button id="btnSendReminder" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+                <i data-lucide="bell-ring" class="h-3.5 w-3.5 text-amber-600"></i>
+                Send Consent Reminder
+              </button>` : ''}
+
+            ${r.stageIndex < 3 ? `
+              <button id="btnMatchClinician" type="button" ${canMatch ? '' : 'disabled'} class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${canMatch ? 'bg-slate-900 text-white hover:bg-slate-800' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">
+                <i data-lucide="user-check" class="h-3.5 w-3.5"></i>
+                ${r.urgency === 'urgent' && r.consentStatus === 'pending' ? 'Crisis Override: Assign Clinician' : 'Assign Clinician & Match'}
+              </button>` : ''}
+
+            ${r.stageIndex === 3 ? `
+              <button id="btnScheduleSession" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800">
+                <i data-lucide="calendar-check" class="h-3.5 w-3.5"></i>
+                Confirm First Intake Session
+              </button>` : ''}
+
+            ${r.stageIndex === 4 ? `
+              <span class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                <i data-lucide="check-circle-2" class="h-4 w-4"></i>
+                Active Care Confirmed — School &amp; Family Notified
+              </span>` : ''}
+          </div>
+        </div>
+      `;
+
+      if (window.lucide) lucide.createIcons();
+
+      const btnConsent = document.getElementById('btnLogConsent');
+      if (btnConsent) {
+        btnConsent.addEventListener('click', () => {
+          r.consentStatus = 'verified';
+          r.consentMethod = 'Digital e-Sign (Logged)';
+          if (r.stageIndex < 2) r.stageIndex = 2;
+          state.audit.unshift({
+            time: nowStr(),
+            text: `CONSENT VERIFIED (${r.id}): Guardian e-Sign logged; referral moved to Clinical Triage.`
+          });
+          showToast(`Guardian consent verified for ${r.studentCode}`);
+          renderAll();
+        });
+      }
+
+      const btnRemind = document.getElementById('btnSendReminder');
+      if (btnRemind) {
+        btnRemind.addEventListener('click', () => {
+          r.remindersSent += 1;
+          state.audit.unshift({
+            time: nowStr(),
+            text: `OUTREACH (${r.id}): Sent automated SMS/email consent link (#${r.remindersSent}) to guardian.`
+          });
+          showToast(`Consent reminder #${r.remindersSent} sent`);
+          renderAll();
+        });
+      }
+
+      const btnMatch = document.getElementById('btnMatchClinician');
+      if (btnMatch && canMatch) {
+        btnMatch.addEventListener('click', () => {
+          r.stageIndex = 3;
+          r.clinician = r.urgency === 'urgent' ? 'Dr. E. Vance, PhD (Crisis Team)' : 'M. Nguyen, LICSW';
+          state.audit.unshift({
+            time: nowStr(),
+            text: `MATCHED (${r.id}): Assigned ${r.clinician} (${r.urgency === 'urgent' ? 'Urgent safety priority' : 'Consent verified'}).`
+          });
+          showToast(`${r.studentCode} matched with ${r.clinician}`);
+          renderAll();
+        });
+      }
+
+      const btnSched = document.getElementById('btnScheduleSession');
+      if (btnSched) {
+        btnSched.addEventListener('click', () => {
+          r.stageIndex = 4;
+          state.audit.unshift({
+            time: nowStr(),
+            text: `SCHEDULED (${r.id}): First intake session confirmed; school counselor timeline updated.`
+          });
+          showToast(`First session scheduled for ${r.studentCode}`);
+          renderAll();
+        });
+      }
+    }
+
+    function renderAudit() {
+      const el = document.getElementById('auditTrail');
+      el.innerHTML = state.audit.map((a) => `
+        <div class="flex gap-3 rounded-lg border border-slate-100 bg-slate-50 px-3 py-1.5">
+          <span class="shrink-0 text-slate-400">${a.time}</span>
+          <span class="text-slate-700">${a.text}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderRoleBanner();
+      renderKpis();
+      renderList();
+      renderDetail();
+      renderAudit();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Event Listeners
+    document.getElementById('roleCounselor').addEventListener('click', () => {
+      state.role = 'counselor';
+      renderAll();
+    });
+    document.getElementById('roleClinician').addEventListener('click', () => {
+      state.role = 'clinician';
+      renderAll();
+    });
+
+    document.querySelectorAll('.filter-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        state.filter = tab.getAttribute('data-filter');
+        document.querySelectorAll('.filter-tab').forEach((t) => {
+          const active = t === tab;
+          t.className = active
+            ? 'filter-tab rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition'
+            : 'filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition';
+        });
+        renderList();
+        renderDetail();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderList();
+      renderDetail();
+    });
+
+    // New Referral Modal
+    const newRefModal = document.getElementById('newReferralModal');
+    const closeNewRef = () => {
+      newRefModal.classList.add('hidden');
+      newRefModal.classList.remove('flex');
+    };
+    document.getElementById('btnNewReferral').addEventListener('click', () => {
+      newRefModal.classList.remove('hidden');
+      newRefModal.classList.add('flex');
+    });
+    document.getElementById('btnCloseNewRef').addEventListener('click', closeNewRef);
+    document.getElementById('btnCancelNewRef').addEventListener('click', closeNewRef);
+    newRefModal.addEventListener('click', (e) => {
+      if (e.target === newRefModal) closeNewRef();
+    });
+
+    document.getElementById('newReferralForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const school = document.getElementById('inputSchool').value;
+      const grade = document.getElementById('inputGrade').value;
+      const category = document.getElementById('inputCategory').value;
+      const urgency = document.getElementById('inputUrgency').value;
+      const summary = document.getElementById('inputSummary').value.trim();
+      const verbalNotified = document.getElementById('inputConsentReady').checked;
+
+      const id = `REF-${state.nextNum}`;
+      const studentCode = `STU-${9100 + state.nextNum}`;
+      state.nextNum += 1;
+
+      const newRec = {
+        id,
+        studentCode,
+        grade,
+        school,
+        counselor: 'School Counselor (Demo)',
+        category,
+        urgency,
+        stageIndex: urgency === 'urgent' ? 2 : 0,
+        consentStatus: 'pending',
+        consentMethod: null,
+        remindersSent: verbalNotified ? 1 : 0,
+        clinician: null,
+        submittedAgo: 'Just now',
+        schoolSummary: summary,
+        clinicalNotes: urgency === 'urgent'
+          ? 'Urgent Safety referral auto-escalated to Clinical Triage immediately upon submission.'
+          : 'New referral received. Awaiting logged guardian consent prior to routine clinician assignment.'
+      };
+
+      state.referrals.unshift(newRec);
+      state.selectedId = id;
+      state.filter = 'all';
+      document.querySelectorAll('.filter-tab').forEach((t) => {
+        const active = t.getAttribute('data-filter') === 'all';
+        t.className = active
+          ? 'filter-tab rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition'
+          : 'filter-tab rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 transition';
+      });
+      state.audit.unshift({
+        time: nowStr(),
+        text: `NEW REFERRAL (${id}): ${studentCode} (${school}) submitted under ${category} [${urgency.toUpperCase()}].`
+      });
+
+      document.getElementById('newReferralForm').reset();
+      closeNewRef();
+      showToast(`Created referral ${id} (${studentCode})`);
+      renderAll();
+    });
+
+    // Spec Modal
+    const specModal = document.getElementById('specModal');
+    const closeSpec = () => {
+      specModal.classList.add('hidden');
+      specModal.classList.remove('flex');
+    };
+    document.getElementById('btnOpenSpec').addEventListener('click', () => {
+      specModal.classList.remove('hidden');
+      specModal.classList.add('flex');
+    });
+    document.getElementById('btnCloseSpec').addEventListener('click', closeSpec);
+    specModal.addEventListener('click', (e) => {
+      if (e.target === specModal) closeSpec();
+    });
+
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
